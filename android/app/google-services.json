@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "888599912048",
+    "project_id": "manajemen-kuliah",
+    "storage_bucket": "manajemen-kuliah.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:888599912048:android:0a665b6d6610e2ea291eb5",
+        "android_client_info": {
+          "package_name": "com.example.manajemen_kuliah"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "888599912048-fh2siq5av5qnu84i089o2hhruo42f3h0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.manajemen_kuliah",
+            "certificate_hash": "8a41c4e09b5d5577d3bcc22e2e36d86fb9118e67"
+          }
+        },
+        {
+          "client_id": "888599912048-i1htl0ulm2p1kcnfufp7jh5fihua6gvt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmkbLLxNNOREy3U-S29Yh8fdS7RbujJZk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "888599912048-i1htl0ulm2p1kcnfufp7jh5fihua6gvt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "888599912048-fg480jn2o8os3dnl5e8oduqin38d46ik.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.manajemenKuliah"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

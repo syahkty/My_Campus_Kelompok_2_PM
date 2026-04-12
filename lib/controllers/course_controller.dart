@@ -14,8 +14,19 @@ class CourseController {
         .collection('courses');
   }
 
-  // 1. Tambah Data Baru
+  // 1. Tambah Data Baru dengan VALIDASI
   Future<void> addCourse(CourseModel course) async {
+    // Cek apakah ada dokumen dengan 'course_name' yang sama
+    final QuerySnapshot result = await _courseRef
+        .where('course_name', isEqualTo: course.courseName)
+        .get();
+
+    // Jika list docs tidak kosong, berarti nama sudah ada
+    if (result.docs.isNotEmpty) {
+      throw Exception("Mata kuliah '${course.courseName}' sudah ada!");
+    }
+
+    // Jika aman, simpan data
     await _courseRef.add(course.toMap());
   }
 
@@ -36,8 +47,21 @@ class CourseController {
     await _courseRef.doc(id).delete();
   }
 
-  // FUNGSI BARU: Update Mata Kuliah
+  // 4. Update Data dengan VALIDASI (Opsional tapi disarankan)
   Future<void> updateCourse(CourseModel course) async {
+    // Cek duplikasi nama, TAPI kecualikan dokumen yang sedang diedit (based on ID)
+    final QuerySnapshot result = await _courseRef
+        .where('course_name', isEqualTo: course.courseName)
+        .get();
+
+    // Kita filter hasil query manual untuk memastikan ID-nya bukan ID course ini sendiri
+    // (Kasus: User hanya mengedit jadwal tapi nama matkul tetap sama, itu tidak boleh error)
+    final isDuplicate = result.docs.any((doc) => doc.id != course.id);
+
+    if (isDuplicate) {
+      throw Exception("Mata kuliah '${course.courseName}' sudah ada!");
+    }
+
     // Kita timpa data lama dengan data baru berdasarkan ID-nya
     await _courseRef.doc(course.id).update(course.toMap());
   }

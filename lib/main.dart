@@ -11,25 +11,30 @@ import 'package:manajemen_kuliah/controllers/theme_controller.dart';
 import 'package:manajemen_kuliah/views/auth/login_page.dart';
 import 'package:manajemen_kuliah/views/dashboard/home_page.dart';
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 void main() async {
   // 1. Pastikan Binding siap
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Inisialisasi Firebase
+  // 2. Load file .env (WAJIB pakai await)
+  await dotenv.load(fileName: ".env");
+
+  // 3. Inisialisasi Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // 3. Inisialisasi Format Tanggal (Indonesia)
+  // 4. Inisialisasi Format Tanggal (Indonesia)
   await initializeDateFormatting('id_ID', null);
 
-  // 4. Inisialisasi Notifikasi
+  // 5. Inisialisasi Notifikasi
   await NotificationController().init();
 
-  // 5. Load Tema yang tersimpan
+  // 6. Load Tema yang tersimpan
   await ThemeController().loadTheme();
 
-  // 6. Jalankan Aplikasi
+  // 7. Jalankan Aplikasi
   runApp(const MyApp());
 }
 

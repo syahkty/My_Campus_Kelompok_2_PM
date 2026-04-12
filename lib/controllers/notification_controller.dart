@@ -41,7 +41,6 @@ class NotificationController {
 
     await flutterLocalNotificationsPlugin.initialize(initializationSettings);
 
-    // === TAMBAHKAN BLOK INI ===
     final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
     flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -59,7 +58,6 @@ class NotificationController {
   }
 
   // FUNGSI 1: JADWAL
-  // FUNGSI 1: JADWAL (VERSI PERBAIKAN TIMEZONE)
   Future<void> scheduleNotification({
     required int id,
     required String title,
@@ -93,10 +91,10 @@ class NotificationController {
       id,
       title,
       body,
-      finalScheduledTime, // Gunakan waktu yang sudah dipaksa tadi
+      finalScheduledTime,
       const NotificationDetails(
         android: AndroidNotificationDetails(
-          'channel_tugas_v3', // <--- GANTI JADI v3 (Biar fresh lagi)
+          'channel_tugas_v3',
           'Pengingat Tugas',
           channelDescription: 'Notifikasi deadline tugas kuliah',
           importance: Importance.max,
@@ -114,26 +112,27 @@ class NotificationController {
   }
 
   // FUNGSI 2: INSTANT (Tes Langsung)
+  // FUNGSI BARU: UNTUK DEMO/SIMULASI
   Future<void> showInstantNotification(String title, String body) async {
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'channel_tugas_v2', // <--- GANTI JADI v2 JUGA
-      'Pengingat Tugas Penting',
-      channelDescription: 'Notifikasi tugas',
-      importance: Importance.max, // WAJIB MAX
-      priority: Priority.high,    // WAJIB HIGH
+      'channel_demo', // ID Channel khusus demo
+      'Demo Notifikasi',
+      channelDescription: 'Channel untuk simulasi saat presentasi',
+      importance: Importance.max,
+      priority: Priority.high,
       playSound: true,
       enableVibration: true,
+      styleInformation: BigTextStyleInformation(''), // Agar teks panjang terbaca semua
     );
 
     const NotificationDetails details = NotificationDetails(android: androidDetails);
 
     await flutterLocalNotificationsPlugin.show(
-      999,
+      888, // ID unik untuk demo
       title,
       body,
       details,
     );
-    print("✅ Notifikasi Instan dikirim ke channel v2");
   }
 
   Future<void> scheduleWeeklyNotification({
@@ -200,4 +199,6 @@ class NotificationController {
 
     return scheduledDate;
   }
+
+
 }

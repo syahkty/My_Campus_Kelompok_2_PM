@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:manajemen_kuliah/controllers/auth_controller.dart'; // Pastikan path ini benar
+import 'package:manajemen_kuliah/controllers/auth_controller.dart';
+import 'package:manajemen_kuliah/controllers/notification_controller.dart';
 import 'package:manajemen_kuliah/views/auth/login_page.dart';
 import '../../controllers/theme_controller.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -19,6 +24,126 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _isUploading = false; // Status loading upload
 
   // --- FUNGSI HANDLER EDIT FOTO ---
+  // FUNGSI UNTUK MENAMPILKAN POPUP KRITIK & SARAN
+  void _showFeedbackDialog(BuildContext context) {
+    final TextEditingController feedbackController = TextEditingController();
+    bool isSubmitting = false;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder( // Gunakan StatefulBuilder agar bisa update loading state di dalam dialog
+            builder: (context, setStateDialog) {
+              return AlertDialog(
+                title: const Row(
+                  children: [
+                    Icon(Icons.rate_review, color: Colors.blue),
+                    SizedBox(width: 10),
+                    Text("Kritik & Saran"),
+                  ],
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      "Punya masukan untuk aplikasi Manajemen Kuliah ini? Beritahu kami!",
+                      style: TextStyle(fontSize: 14),
+                    ),
+                    const SizedBox(height: 15),
+                    TextField(
+                      controller: feedbackController,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText: "Tulis saran atau laporan bug di sini...",
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: isSubmitting ? null : () => Navigator.pop(context),
+                    child: const Text("Batal", style: TextStyle(color: Colors.grey)),
+                  ),
+                  ElevatedButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                      if (feedbackController.text.trim().isEmpty) return;
+
+                      setStateDialog(() => isSubmitting = true);
+
+                      try {
+                        // URL API Next.js kamu.
+                        // CATATAN PENTING:
+                        // Jika pakai Android Emulator, gunakan '10.0.2.2' sebagai pengganti 'localhost'.
+                        // Jika pakai HP fisik, ganti dengan IP Address WiFi laptopmu (misal: 192.168.1.5).
+                        final url = Uri.parse('https://feedback.syahkty.dev/api/feedback');
+
+                        final response = await http.post(
+                          url,
+                          headers: {'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ${dotenv.env['API_SECRET_TOKEN']}',},
+                          body: jsonEncode({
+                            'projectId': 'app_manajemen_kuliah',
+                            'projectName': 'Aplikasi Manajemen Kuliah',
+                            'platform': 'Mobile/Flutter',
+                            'userId': user?.uid ?? 'anonim',
+                            'userName': user?.displayName ?? 'Tanpa Nama',
+                            'userEmail': user?.email ?? 'Tanpa Email',
+                            'pesan': feedbackController.text.trim(),
+                          }),
+                        ).timeout(const Duration(seconds: 10));
+
+                        if (context.mounted) {
+                          if (response.statusCode == 201) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Terima kasih atas saran Anda!'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          } else {
+                            throw Exception('Gagal dari server: ${response.statusCode}');
+                          }
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Gagal mengirim saran: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      } finally {
+                        if (context.mounted) {
+                          setStateDialog(() => isSubmitting = false);
+                        }
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                        : const Text("Kirim", style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+              );
+            }
+        );
+      },
+    );
+  }
+
   Future<void> _handleEditPhoto() async {
     setState(() => _isUploading = true); // Mulai loading
 
@@ -186,7 +311,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: "Versi Aplikasi",
               trailing: Text("1.0.0", style: TextStyle(color: Colors.grey[600])),
             ),
-            // GANTI BAGIAN INI:
+
             _buildSettingsTile(
               icon: Icons.groups, // Ganti icon jadi Group
               title: "Tim Pengembang",
@@ -201,9 +326,33 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => _showTeamDialog(context), // Buka Popup
             ),
 
+            _buildSettingsTile(
+              icon: Icons.feedback,
+              title: "Kritik dan Saran",
+              trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+              onTap: () => _showFeedbackDialog(context),
+            ),
+
             const SizedBox(height: 40),
 
-            // 3. TOMBOL LOGOUT (Sama seperti sebelumnya)
+            _buildSectionTitle("Area Demo"),
+            _buildSettingsTile(
+              icon: Icons.touch_app,
+              title: "Simulasi Notifikasi",
+              trailing: const Icon(Icons.play_circle_fill, color: Colors.green),
+              onTap: () {
+                // Panggil Notifikasi Detik Itu Juga
+                NotificationController().showInstantNotification(
+                    "Pengingat Tugas ⏰",
+                    "Halo! Ini contoh tampilan notifikasi untuk tugas 'Pemrograman Mobile'. Segera kumpulkan ya!"
+                );
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Notifikasi dikirim! Cek bar atas.")),
+                );
+              },
+            ),
+
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -268,6 +417,8 @@ class _SettingsPageState extends State<SettingsPage> {
       },
     );
   }
+
+
 
   // WIDGET HELPER UNTUK BARIS NAMA
   Widget _buildMemberInfo(String name, String nim, String role) {
